@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block topbar_title %}Panneau d'administration{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Administration</h1>
+    <p>Gestion des utilisateurs, projets et rôles</p>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon mb-2" style="background:#dbeafe;"><i class="bi bi-people" style="color:#1d4ed8;"></i></div>
+            <div class="stat-value">{{ users|length }}</div>
+            <div class="stat-label">Utilisateurs</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon mb-2" style="background:#d1fae5;"><i class="bi bi-building" style="color:#059669;"></i></div>
+            <div class="stat-value">{{ projects|length }}</div>
+            <div class="stat-label">Projets</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon mb-2" style="background:#fef3c7;"><i class="bi bi-shield" style="color:#d97706;"></i></div>
+            <div class="stat-value">{{ roles|length }}</div>
+            <div class="stat-label">Rôles</div>
+        </div>
+    </div>
+</div>
+
+<!-- Users table -->
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-people-fill me-2" style="color:var(--accent);"></i>Utilisateurs</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Utilisateur</th>
+                        <th>Email</th>
+                        <th>Spécialité</th>
+                        <th>Rôles</th>
+                        <th>Statut</th>
+                        <th>Assigner un rôle</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-sm">{{ user.first_name[0] }}{{ user.last_name[0] }}</div>
+                            <div>
+                                <div style="font-weight:500; font-size:.875rem;">{{ user.full_name }}</div>
+                                <div style="font-size:.7rem; color:var(--text-muted);">@{{ user.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="font-size:.82rem;">{{ user.email }}</td>
+                    <td style="font-size:.78rem; color:var(--text-muted);">{{ user.speciality or '—' }}</td>
+                    <td>
+                        {% for role in user.roles %}
+                        <span class="badge" style="background:var(--primary-pale);color:var(--primary-light);margin:1px;">{{ role.name }}</span>
+                        {% else %}—
+                        {% endfor %}
+                    </td>
+                    <td>
+                        <span class="badge {% if user.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                            {{ 'Actif' if user.status == 'active' else 'Suspendu' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if user.id != current_user.id %}
+                        <form method="POST" action="{{ url_for('admin.assign_role', user_id=user.id) }}" class="d-flex gap-1">
+                            <select name="role_id" class="form-select form-select-sm" style="font-size:.75rem; min-width:130px;">
+                                <option value="">Choisir...</option>
+                                {% for role in roles %}
+                                <option value="{{ role.id }}">{{ role.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary" style="white-space:nowrap; font-size:.72rem;">
+                                Assigner
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.id != current_user.id %}
+                        <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}">
+                            <button type="submit" class="btn btn-sm {% if user.status == 'active' %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                                    style="font-size:.72rem;">
+                                {{ 'Suspendre' if user.status == 'active' else 'Activer' }}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Roles table -->
+<div class="card">
+    <div class="card-header"><i class="bi bi-shield me-2" style="color:var(--accent);"></i>Rôles et permissions</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>Rôle</th><th>Description</th><th>Permissions</th></tr></thead>
+                <tbody>
+                {% for role in roles %}
+                <tr>
+                    <td style="font-weight:600;">{{ role.name }}</td>
+                    <td style="font-size:.82rem; color:var(--text-muted);">{{ role.description or '—' }}</td>
+                    <td>
+                        <div style="display:flex; flex-wrap:wrap; gap:4px;">
+                        {% for perm in role.permissions[:5] %}
+                        <span class="badge bg-secondary" style="font-size:.65rem;">{{ perm.code }}</span>
+                        {% endfor %}
+                        {% if role.permissions|length > 5 %}
+                        <span style="font-size:.7rem; color:var(--text-muted);">+{{ role.permissions|length - 5 }}</span>
+                        {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

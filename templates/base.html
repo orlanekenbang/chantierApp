@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BuildTrack Pro{% endblock %} — Gestion de Chantier</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a3c6e;
+            --primary-light: #2457a4;
+            --primary-pale: #e8f0fb;
+            --accent: #0ea5e9;
+            --accent-dark: #0284c7;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --surface-3: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+            --sidebar-width: 260px;
+            --topbar-height: 64px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+            --shadow: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -1px rgba(0,0,0,.05);
+            --shadow-lg: 0 10px 25px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--surface-2); color: var(--text); margin: 0; }
+
+        /* -------- SIDEBAR -------- */
+        .sidebar {
+            position: fixed; top: 0; left: 0; width: var(--sidebar-width);
+            height: 100vh; background: var(--primary);
+            display: flex; flex-direction: column; z-index: 1040;
+            transition: transform .3s ease;
+        }
+        .sidebar-brand {
+            padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+        .sidebar-brand .brand-name {
+            font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: -.3px;
+        }
+        .sidebar-brand .brand-sub {
+            font-size: .72rem; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: .8px;
+        }
+        .sidebar-nav { flex: 1; overflow-y: auto; padding: 16px 12px; }
+        .nav-section-title {
+            font-size: .65rem; font-weight: 600; color: rgba(255,255,255,.35);
+            text-transform: uppercase; letter-spacing: 1px;
+            padding: 12px 12px 6px;
+        }
+        .sidebar-nav .nav-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: var(--radius-sm);
+            color: rgba(255,255,255,.65); font-size: .875rem; font-weight: 500;
+            text-decoration: none; transition: all .15s;
+        }
+        .sidebar-nav .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .sidebar-nav .nav-link.active { background: var(--accent); color: #fff; }
+        .sidebar-nav .nav-link i { width: 18px; font-size: 1rem; flex-shrink: 0; }
+        .sidebar-footer {
+            padding: 16px; border-top: 1px solid rgba(255,255,255,.08);
+        }
+        .user-info {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px; border-radius: var(--radius-sm);
+            background: rgba(255,255,255,.07);
+        }
+        .user-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--accent); display: flex; align-items: center;
+            justify-content: center; font-weight: 700; font-size: .875rem; color: #fff;
+            flex-shrink: 0;
+        }
+        .user-name { font-size: .8rem; font-weight: 600; color: #fff; }
+        .user-role { font-size: .7rem; color: rgba(255,255,255,.45); }
+
+        /* -------- TOPBAR -------- */
+        .topbar {
+            position: fixed; top: 0; left: var(--sidebar-width); right: 0;
+            height: var(--topbar-height); background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; padding: 0 24px;
+            z-index: 1030; gap: 16px;
+        }
+        .topbar-title { font-size: 1.05rem; font-weight: 600; color: var(--text); flex: 1; }
+        .topbar .btn-icon {
+            width: 38px; height: 38px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border); background: transparent;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); transition: all .15s; cursor: pointer;
+        }
+        .topbar .btn-icon:hover { background: var(--surface-3); color: var(--text); }
+        .notif-badge { position: relative; }
+        .notif-badge .badge-dot {
+            position: absolute; top: -2px; right: -2px;
+            width: 8px; height: 8px; border-radius: 50%; background: var(--danger);
+            border: 2px solid #fff;
+        }
+
+        /* -------- MAIN -------- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--topbar-height);
+            padding: 28px;
+            min-height: calc(100vh - var(--topbar-height));
+        }
+
+        /* -------- CARDS -------- */
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden;
+        }
+        .card-header {
+            background: transparent; border-bottom: 1px solid var(--border);
+            padding: 16px 20px; font-weight: 600; font-size: .9rem;
+        }
+        .card-body { padding: 20px; }
+
+        /* -------- STAT CARDS -------- */
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm);
+        }
+        .stat-card .stat-icon {
+            width: 48px; height: 48px; border-radius: var(--radius-sm);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.25rem;
+        }
+        .stat-card .stat-value {
+            font-size: 2rem; font-weight: 700; color: var(--text); line-height: 1;
+        }
+        .stat-card .stat-label {
+            font-size: .8rem; color: var(--text-muted); font-weight: 500;
+            text-transform: uppercase; letter-spacing: .5px;
+        }
+        .stat-card .stat-change { font-size: .78rem; }
+
+        /* -------- PROJECT CARD -------- */
+        .project-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 20px;
+            transition: all .2s; cursor: pointer; box-shadow: var(--shadow-sm);
+        }
+        .project-card:hover {
+            border-color: var(--accent); box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+        .project-card .project-name {
+            font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 4px;
+        }
+        .project-card .project-location {
+            font-size: .78rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px;
+        }
+        .progress { height: 6px; border-radius: 99px; background: var(--surface-3); }
+        .progress-bar { border-radius: 99px; }
+
+        /* -------- BADGES -------- */
+        .badge { font-weight: 500; font-size: .72rem; padding: 4px 10px; border-radius: 99px; }
+        .badge-planned { background: #f1f5f9; color: var(--text-muted); }
+        .badge-active { background: #dbeafe; color: #1d4ed8; }
+        .badge-completed { background: #d1fae5; color: #065f46; }
+        .badge-delayed { background: #fee2e2; color: #991b1b; }
+        .badge-paused { background: #fef3c7; color: #92400e; }
+
+        /* -------- BUTTONS -------- */
+        .btn-primary {
+            background: var(--primary-light); border-color: var(--primary-light);
+            font-weight: 500; border-radius: var(--radius-sm);
+        }
+        .btn-primary:hover { background: var(--primary); border-color: var(--primary); }
+        .btn-outline-primary {
+            color: var(--primary-light); border-color: var(--primary-light);
+            font-weight: 500; border-radius: var(--radius-sm);
+        }
+        .btn-outline-primary:hover { background: var(--primary-light); border-color: var(--primary-light); }
+        .btn-sm { font-size: .8rem; padding: 5px 12px; }
+
+        /* -------- FORMS -------- */
+        .form-control, .form-select {
+            border-radius: var(--radius-sm); border-color: var(--border);
+            font-size: .875rem; padding: 8px 12px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,.12);
+        }
+        .form-label { font-weight: 500; font-size: .85rem; color: var(--text); margin-bottom: 6px; }
+
+        /* -------- TABLE -------- */
+        .table { font-size: .875rem; }
+        .table thead th {
+            font-weight: 600; font-size: .75rem; text-transform: uppercase;
+            letter-spacing: .5px; color: var(--text-muted);
+            border-bottom: 1px solid var(--border); padding: 12px 16px;
+            background: var(--surface-2);
+        }
+        .table tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .table tbody tr:hover { background: var(--surface-2); }
+
+        /* -------- ALERTS -------- */
+        .alert { border-radius: var(--radius-sm); border: none; font-size: .875rem; }
+        .alert-danger { background: #fee2e2; color: #991b1b; }
+        .alert-success { background: #d1fae5; color: #065f46; }
+        .alert-warning { background: #fef3c7; color: #92400e; }
+        .alert-info { background: #e0f2fe; color: #0c4a6e; }
+
+        /* -------- MODALS -------- */
+        .modal-content { border-radius: var(--radius); border: none; box-shadow: var(--shadow-lg); }
+        .modal-header { border-bottom: 1px solid var(--border); padding: 20px 24px; }
+        .modal-body { padding: 24px; }
+        .modal-footer { border-top: 1px solid var(--border); padding: 16px 24px; }
+        .modal-title { font-weight: 600; }
+
+        /* -------- SCROLLBAR -------- */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+        /* -------- RESPONSIVE -------- */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .topbar { left: 0; }
+            .main-content { margin-left: 0; padding: 16px; }
+            .topbar-title { font-size: .9rem; }
+        }
+
+        /* -------- HERO BANNER -------- */
+        .dashboard-hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 60%, var(--accent) 100%);
+            border-radius: var(--radius); padding: 32px; color: #fff; overflow: hidden; position: relative;
+        }
+        .dashboard-hero::before {
+            content: ''; position: absolute; top: -60px; right: -60px;
+            width: 250px; height: 250px; border-radius: 50%;
+            background: rgba(255,255,255,.05);
+        }
+        .dashboard-hero::after {
+            content: ''; position: absolute; bottom: -40px; right: 80px;
+            width: 150px; height: 150px; border-radius: 50%;
+            background: rgba(255,255,255,.04);
+        }
+
+        /* -------- SLIDESHOW -------- */
+        .hero-slideshow { border-radius: var(--radius-sm); overflow: hidden; }
+        .slide {
+            display: none; background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.05));
+            border-radius: var(--radius-sm); padding: 16px; text-align: center;
+            border: 1px solid rgba(255,255,255,.15);
+        }
+        .slide.active { display: block; }
+        .slide i { font-size: 2rem; opacity: .8; }
+        .slide p { margin: 8px 0 0; font-size: .82rem; opacity: .7; }
+
+        /* -------- MISC -------- */
+        .page-header { margin-bottom: 24px; }
+        .page-header h1 { font-size: 1.5rem; font-weight: 700; }
+        .page-header p { color: var(--text-muted); font-size: .875rem; margin: 4px 0 0; }
+        .divider { border-top: 1px solid var(--border); margin: 20px 0; }
+        .text-primary { color: var(--primary-light) !important; }
+        a { color: var(--primary-light); text-decoration: none; }
+        a:hover { color: var(--primary); }
+        .avatar-sm {
+            width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light);
+            color: #fff; display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: .75rem; flex-shrink: 0;
+        }
+        .empty-state { text-align: center; padding: 48px 20px; }
+        .empty-state i { font-size: 2.5rem; color: var(--text-light); margin-bottom: 12px; }
+        .empty-state h5 { font-weight: 600; color: var(--text-muted); }
+        .empty-state p { color: var(--text-light); font-size: .875rem; }
+
+        /* Mobile overlay */
+        .sidebar-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1035;
+        }
+        .sidebar-overlay.show { display: block; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Mobile sidebar overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-name">BuildTrack Pro</div>
+            <div class="brand-sub">Gestion de Chantier</div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">Navigation</div>
+            <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i> Tableau de bord
+            </a>
+
+            {% if request.endpoint and 'project' in (request.endpoint or '') and project is defined %}
+            <div class="nav-section-title mt-2">Projet en cours</div>
+            <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'projects.detail' %}active{% endif %}">
+                <i class="bi bi-building"></i> Vue d'ensemble
+            </a>
+            <a href="{{ url_for('projects.folders', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'projects.folders' %}active{% endif %}">
+                <i class="bi bi-folder2-open"></i> Dossiers
+            </a>
+            <a href="{{ url_for('documents.project_docs', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'documents.project_docs' %}active{% endif %}">
+                <i class="bi bi-files"></i> Documents
+            </a>
+            <a href="{{ url_for('members.project_members', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'members.project_members' %}active{% endif %}">
+                <i class="bi bi-people-fill"></i> Membres
+            </a>
+            <a href="{{ url_for('chat.project_chat', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'chat.project_chat' %}active{% endif %}">
+                <i class="bi bi-chat-dots-fill"></i> Discussions
+            </a>
+            <a href="{{ url_for('reports.project_reports', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'reports.project_reports' %}active{% endif %}">
+                <i class="bi bi-clipboard-data-fill"></i> Rapports
+            </a>
+            <a href="{{ url_for('projects.stats', project_id=project.id) }}" class="nav-link {% if request.endpoint == 'projects.stats' %}active{% endif %}">
+                <i class="bi bi-bar-chart-fill"></i> Statistiques
+            </a>
+            {% endif %}
+
+            <div class="nav-section-title mt-2">Projets</div>
+            <a href="{{ url_for('projects.new') }}" class="nav-link {% if request.endpoint == 'projects.new' %}active{% endif %}">
+                <i class="bi bi-plus-circle-fill"></i> Nouveau projet
+            </a>
+
+            {% if current_user.is_admin() %}
+            <div class="nav-section-title mt-2">Administration</div>
+            <a href="{{ url_for('admin.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin') %}active{% endif %}">
+                <i class="bi bi-shield-fill"></i> Panneau admin
+            </a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">{{ current_user.first_name[0] }}{{ current_user.last_name[0] }}</div>
+                <div class="flex-1">
+                    <div class="user-name">{{ current_user.full_name }}</div>
+                    <div class="user-role">{{ current_user.speciality or current_user.job_title or 'Utilisateur' }}</div>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="text-white-50" title="Déconnexion">
+                    <i class="bi bi-box-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Topbar -->
+    <header class="topbar">
+        <button class="btn-icon d-md-none" onclick="openSidebar()" style="border:none;">
+            <i class="bi bi-list" style="font-size:1.2rem;"></i>
+        </button>
+        <span class="topbar-title">{% block topbar_title %}Tableau de bord{% endblock %}</span>
+        <div class="d-flex align-items-center gap-2">
+            <div class="notif-badge">
+                <button class="btn-icon" style="border:none;" data-bs-toggle="dropdown">
+                    <i class="bi bi-bell"></i>
+                    <span class="badge-dot"></span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-0" style="width:320px; border-radius:var(--radius); border:1px solid var(--border);">
+                    <div style="padding:14px 16px; font-weight:600; font-size:.85rem; border-bottom:1px solid var(--border);">Notifications</div>
+                    <div style="max-height:280px; overflow-y:auto; padding:8px;">
+                        <div class="text-center py-3" style="color:var(--text-light); font-size:.82rem;">Aucune nouvelle notification</div>
+                    </div>
+                </div>
+            </div>
+            <a href="{{ url_for('dashboard.profile') }}" class="btn-icon" style="border:none; text-decoration:none;">
+                <div class="avatar-sm" style="width:36px;height:36px;font-size:.8rem;background:var(--primary-light);">
+                    {{ current_user.first_name[0] }}{{ current_user.last_name[0] }}
+                </div>
+            </a>
+        </div>
+    </header>
+
+    <!-- Flash messages -->
+    <div style="position:fixed; top:calc(var(--topbar-height) + 16px); right:24px; z-index:9999; max-width:380px;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm mb-2" role="alert">
+                <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-triangle{% elif category == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    <!-- Main content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function openSidebar() {
+            document.getElementById('sidebar').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('show');
+        }
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('show');
+        }
+        // Auto-dismiss alerts
+        setTimeout(() => {
+            document.querySelectorAll('.alert.show').forEach(el => {
+                new bootstrap.Alert(el).close();
+            });
+        }, 4000);
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Dossiers — {{ project.name }}{% endblock %}
+{% block topbar_title %}Dossiers — {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1" style="font-size:.8rem;">
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Tableau de bord</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+                <li class="breadcrumb-item active">Dossiers</li>
+            </ol>
+        </nav>
+        <h1 class="mb-0" style="font-size:1.4rem; font-weight:700;">Arborescence des dossiers</h1>
+        <p style="color:var(--text-muted); font-size:.82rem; margin:2px 0 0;">Organisez les documents par spécialité</p>
+    </div>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newFolderModal">
+        <i class="bi bi-folder-plus me-1"></i> Nouveau dossier
+    </button>
+</div>
+
+<div class="row g-3">
+    {% for folder in folders %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div style="width:44px;height:44px;border-radius:10px;background:var(--primary-pale);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <i class="bi {{ folder.icon or 'bi-folder-fill' }}" style="font-size:1.3rem;color:var(--primary-light);"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:700; font-size:.95rem;">{{ folder.name }}</div>
+                        <div style="font-size:.72rem; color:var(--text-muted);">
+                            {{ folder.children|length }} sous-dossier(s) · {{ folder.documents|length }} document(s)
+                        </div>
+                    </div>
+                </div>
+
+                {% if folder.children %}
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                    {% for child in folder.children %}
+                    <a href="{{ url_for('documents.project_docs', project_id=project.id, category_id=child.id) }}"
+                       class="d-flex align-items-center gap-1 px-2 py-1"
+                       style="background:var(--surface-3); border-radius:6px; font-size:.72rem; color:var(--text-muted); text-decoration:none; border:1px solid var(--border);"
+                       onmouseover="this.style.background='var(--primary-pale)'; this.style.color='var(--primary-light)'"
+                       onmouseout="this.style.background='var(--surface-3)'; this.style.color='var(--text-muted)'">
+                        <i class="bi bi-folder2" style="font-size:.75rem;"></i>
+                        {{ child.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('documents.project_docs', project_id=project.id, category_id=folder.id) }}"
+                       class="btn btn-outline-primary btn-sm flex-1" style="font-size:.75rem;">
+                        <i class="bi bi-eye me-1"></i> Voir les fichiers
+                    </a>
+                    <button class="btn btn-sm btn-outline-secondary"
+                            style="font-size:.75rem;"
+                            data-bs-toggle="modal" data-bs-target="#subFolderModal"
+                            onclick="setParentId({{ folder.id }}, '{{ folder.name }}')">
+                        <i class="bi bi-folder-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Add folder card -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100" style="border:2px dashed var(--border); background:var(--surface-2);">
+            <div class="card-body d-flex flex-column align-items-center justify-content-center" style="min-height:160px;">
+                <button class="btn btn-link text-decoration-none" data-bs-toggle="modal" data-bs-target="#newFolderModal"
+                        style="color:var(--primary-light);">
+                    <div style="width:44px;height:44px;border-radius:50%;background:var(--primary-pale);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">
+                        <i class="bi bi-plus" style="font-size:1.4rem;"></i>
+                    </div>
+                    <div style="font-weight:600; font-size:.875rem;">Ajouter un dossier</div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New folder modal -->
+<div class="modal fade" id="newFolderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nouveau dossier principal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_folder', project_id=project.id) }}">
+                <input type="hidden" name="parent_id" value="">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nom du dossier <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="Ex: Plans, Électricité, Devis..." required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Sub folder modal -->
+<div class="modal fade" id="subFolderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nouveau sous-dossier dans <span id="parentFolderName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_folder', project_id=project.id) }}">
+                <input type="hidden" name="parent_id" id="parentIdInput">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nom du sous-dossier <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setParentId(id, name) {
+    document.getElementById('parentIdInput').value = id;
+    document.getElementById('parentFolderName').textContent = name;
+}
+</script>
+{% endblock %}

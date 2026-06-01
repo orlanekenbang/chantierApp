@@ -1,0 +1,88 @@
+{% extends "auth_base.html" %}
+{% block title %}Inscription{% endblock %}
+{% block content %}
+    <h2 class="auth-title">Créer un compte</h2>
+    <p class="auth-subtitle">Rejoignez la plateforme de gestion de chantier</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="row g-3">
+            <div class="col-6">
+                <label class="form-label">Prénom <span class="text-danger">*</span></label>
+                <input type="text" name="first_name" class="form-control"
+                       value="{{ form_data.get('first_name', '') if form_data else '' }}" required>
+            </div>
+            <div class="col-6">
+                <label class="form-label">Nom <span class="text-danger">*</span></label>
+                <input type="text" name="last_name" class="form-control"
+                       value="{{ form_data.get('last_name', '') if form_data else '' }}" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Nom d'utilisateur <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-at" style="font-size:.9rem;color:#94a3b8;"></i></span>
+                    <input type="text" name="username" class="form-control"
+                           value="{{ form_data.get('username', '') if form_data else '' }}" placeholder="nom.utilisateur" required>
+                </div>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Adresse e-mail <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope" style="font-size:.9rem;color:#94a3b8;"></i></span>
+                    <input type="email" name="email" class="form-control"
+                           value="{{ form_data.get('email', '') if form_data else '' }}" required>
+                </div>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Téléphone</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-telephone" style="font-size:.9rem;color:#94a3b8;"></i></span>
+                    <input type="tel" name="phone" class="form-control"
+                           value="{{ form_data.get('phone', '') if form_data else '' }}" placeholder="+237 6XX XXX XXX">
+                </div>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Spécialité / Fonction <span class="text-danger">*</span></label>
+                <select name="speciality" class="form-select" required>
+                    <option value="">Sélectionnez votre spécialité</option>
+                    {% for sp in specialities %}
+                    <option value="{{ sp }}" {% if form_data and form_data.get('speciality') == sp %}selected{% endif %}>{{ sp }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Entreprise / Structure</label>
+                <input type="text" name="job_title" class="form-control"
+                       value="{{ form_data.get('job_title', '') if form_data else '' }}" placeholder="Nom de votre entreprise">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Ville / Adresse</label>
+                <input type="text" name="address" class="form-control"
+                       value="{{ form_data.get('address', '') if form_data else '' }}" placeholder="Douala, Cameroun">
+            </div>
+            <div class="col-6">
+                <label class="form-label">Mot de passe <span class="text-danger">*</span></label>
+                <input type="password" name="password" id="pwd1" class="form-control" placeholder="••••••••" required>
+            </div>
+            <div class="col-6">
+                <label class="form-label">Confirmation <span class="text-danger">*</span></label>
+                <input type="password" name="confirm_password" id="pwd2" class="form-control" placeholder="••••••••" required>
+            </div>
+            <div class="col-12">
+                <div class="form-text text-muted">
+                    <i class="bi bi-shield-check me-1"></i> Minimum 8 caractères
+                </div>
+            </div>
+        </div>
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary w-100">
+                Créer mon compte
+            </button>
+        </div>
+    </form>
+{% endblock %}
+{% block auth_footer %}
+    <p class="auth-footer">
+        Vous avez déjà un compte ?
+        <a href="{{ url_for('auth.login') }}">Se connecter</a>
+    </p>
+{% endblock %}

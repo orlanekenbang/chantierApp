@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block topbar_title %}{{ project.name }}{% endblock %}
+
+{% block content %}
+<!-- Project Header -->
+<div class="card mb-4" style="background:linear-gradient(135deg,var(--primary),var(--primary-light)); border:none;">
+    <div class="card-body p-4">
+        <div class="row align-items-center g-3">
+            <div class="col-md-8">
+                <div style="font-size:.72rem; color:rgba(255,255,255,.5); text-transform:uppercase; letter-spacing:.8px; margin-bottom:4px;">
+                    Référence : {{ project.code }}
+                </div>
+                <h2 style="color:#fff; font-weight:800; margin:0 0 6px;">{{ project.name }}</h2>
+                <div class="d-flex flex-wrap gap-3" style="font-size:.8rem; color:rgba(255,255,255,.7);">
+                    {% if project.location_city %}
+                    <span><i class="bi bi-geo-alt me-1"></i>{{ project.location_city }}{% if project.location_district %}, {{ project.location_district }}{% endif %}</span>
+                    {% endif %}
+                    {% if project.client_name %}
+                    <span><i class="bi bi-person me-1"></i>{{ project.client_name }}</span>
+                    {% endif %}
+                    {% if project.planned_end_date %}
+                    <span><i class="bi bi-calendar me-1"></i>Fin prévue : {{ project.planned_end_date.strftime('%d/%m/%Y') }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <span class="badge badge-{{ project.status }}" style="font-size:.8rem; padding:8px 16px;">{{ project.status_label }}</span>
+                <div class="mt-2">
+                    <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="btn btn-sm"
+                       style="background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.2);">
+                        <i class="bi bi-pencil me-1"></i>Modifier
+                    </a>
+                </div>
+            </div>
+        </div>
+        <!-- Progress bar -->
+        <div class="mt-3">
+            <div class="d-flex justify-content-between" style="font-size:.75rem; color:rgba(255,255,255,.6); margin-bottom:6px;">
+                <span>Avancement global</span>
+                <span style="font-weight:700; color:#fff;">{{ project.progress_percentage|int }}%</span>
+            </div>
+            <div style="background:rgba(255,255,255,.2); border-radius:99px; height:8px;">
+                <div style="background:#fff; height:100%; border-radius:99px; width:{{ project.progress_percentage }}%; transition:.5s;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick nav buttons -->
+<div class="row g-2 mb-4">
+    {% set nav_items = [
+        ('documents.project_docs', 'bi-files', 'Documents', 'primary'),
+        ('members.project_members', 'bi-people-fill', 'Membres', 'primary'),
+        ('chat.project_chat', 'bi-chat-dots-fill', 'Discussions', 'primary'),
+        ('reports.project_reports', 'bi-clipboard-data', 'Rapports', 'primary'),
+        ('projects.stats', 'bi-bar-chart-fill', 'Statistiques', 'primary'),
+        ('projects.folders', 'bi-folder2-open', 'Dossiers', 'primary'),
+    ] %}
+    {% for endpoint, icon, label, color in nav_items %}
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for(endpoint, project_id=project.id) }}"
+           class="d-flex flex-column align-items-center justify-content-center p-3 text-decoration-none"
+           style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); transition:.2s; min-height:80px;"
+           onmouseover="this.style.borderColor='var(--accent)'; this.style.background='var(--primary-pale)'"
+           onmouseout="this.style.borderColor='var(--border)'; this.style.background='var(--surface)'">
+            <i class="bi {{ icon }}" style="font-size:1.3rem; color:var(--primary-light); margin-bottom:6px;"></i>
+            <span style="font-size:.75rem; font-weight:600; color:var(--text);">{{ label }}</span>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row g-4">
+    <!-- Left column -->
+    <div class="col-lg-8">
+        <!-- Alerts -->
+        {% if alerts %}
+        <div class="card mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle text-danger"></i>
+                    Alertes actives
+                    <span class="badge" style="background:#fee2e2;color:#991b1b;">{{ alerts|length }}</span>
+                </div>
+                <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#alertModal">
+                    Nouvelle alerte
+                </button>
+            </div>
+            <div class="card-body p-0">
+                {% for alert in alerts %}
+                <div class="d-flex align-items-start gap-3 p-3 {% if not loop.last %}border-bottom{% endif %}">
+                    <div style="width:8px;height:8px;border-radius:50%;background:{% if alert.alert_type == 'danger' %}var(--danger){% elif alert.alert_type == 'warning' %}var(--warning){% else %}var(--accent){% endif %};margin-top:6px;flex-shrink:0;"></div>
+                    <div style="flex:1;">
+                        <div style="font-weight:600; font-size:.875rem;">{{ alert.title }}</div>
+                        {% if alert.content %}<div style="font-size:.78rem; color:var(--text-muted);">{{ alert.content }}</div>{% endif %}
+                        <div style="font-size:.72rem; color:var(--text-light); margin-top:3px;">
+                            Par {{ alert.creator.full_name if alert.creator else 'Inconnu' }} — {{ alert.created_at.strftime('%d/%m/%Y %H:%M') }}
+                        </div>
+                    </div>
+                    {% if project.created_by == current_user.id or project.manager_id == current_user.id %}
+                    <form method="POST" action="{{ url_for('projects.resolve_alert', project_id=project.id, alert_id=alert.id) }}" class="m-0">
+                        <button class="btn btn-sm btn-outline-success" onclick="return confirm('Marquer comme résolu ?')">Résolu</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Tasks -->
+        <div class="card mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-check2-square" style="color:var(--accent);"></i>
+                    Tâches récentes
+                </div>
+                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#taskModal">
+                    Ajouter une tâche
+                </button>
+            </div>
+            <div class="card-body p-0">
+                {% if tasks %}
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tâche</th>
+                                <th>Priorité</th>
+                                <th>Statut</th>
+                                <th>Avancement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for task in tasks %}
+                        <tr>
+                            <td style="font-weight:500;">{{ task.title }}</td>
+                            <td>
+                                <span class="badge {% if task.priority == 'high' %}bg-danger{% elif task.priority == 'medium' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                    {% if task.priority == 'high' %}Haute{% elif task.priority == 'medium' %}Moyenne{% else %}Normale{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if task.status == 'completed' %}bg-success{% elif task.status == 'in_progress' %}bg-primary{% elif task.status == 'blocked' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {% if task.status == 'completed' %}Terminé{% elif task.status == 'in_progress' %}En cours{% elif task.status == 'blocked' %}Bloqué{% else %}À faire{% endif %}
+                                </span>
+                            </td>
+                            <td style="width:100px;">
+                                <div class="progress">
+                                    <div class="progress-bar bg-primary" style="width:{{ task.progress_percentage }}%;"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-check2-circle"></i>
+                    <p class="mb-0 mt-2">Aucune tâche pour ce projet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="col-lg-4">
+        <!-- Budget -->
+        <div class="card mb-3">
+            <div class="card-header d-flex align-items-center gap-2">
+                <i class="bi bi-wallet2" style="color:var(--accent);"></i> Budget
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span style="font-size:.8rem; color:var(--text-muted);">Estimé</span>
+                    <span style="font-weight:600; font-size:.9rem;">{{ '{:,.0f}'.format(project.budget_estimated or 0) }} FCFA</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span style="font-size:.8rem; color:var(--text-muted);">Consommé</span>
+                    <span style="font-weight:600; font-size:.9rem; color:var(--primary-light);">{{ '{:,.0f}'.format(project.budget_consumed or 0) }} FCFA</span>
+                </div>
+                {% if project.budget_estimated and project.budget_estimated > 0 %}
+                {% set budget_pct = ((project.budget_consumed or 0) / project.budget_estimated * 100) %}
+                <div class="progress mt-2">
+                    <div class="progress-bar {% if budget_pct > 90 %}bg-danger{% elif budget_pct > 70 %}bg-warning{% else %}bg-success{% endif %}"
+                         style="width:{{ [budget_pct, 100]|min }}%;"></div>
+                </div>
+                <div style="font-size:.72rem; color:var(--text-light); margin-top:4px;">{{ budget_pct|int }}% du budget utilisé</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Activity log -->
+        <div class="card">
+            <div class="card-header d-flex align-items-center gap-2">
+                <i class="bi bi-activity" style="color:var(--accent);"></i> Activité récente
+            </div>
+            <div class="card-body p-0" style="max-height:300px; overflow-y:auto;">
+                {% if logs %}
+                {% for log in logs %}
+                <div class="d-flex gap-2 p-3 {% if not loop.last %}border-bottom{% endif %}">
+                    <div class="avatar-sm" style="width:28px;height:28px;font-size:.65rem;flex-shrink:0;background:var(--primary-pale);color:var(--primary-light);">
+                        {{ log.user.first_name[0] if log.user else '?' }}{{ log.user.last_name[0] if log.user else '' }}
+                    </div>
+                    <div>
+                        <div style="font-size:.78rem; color:var(--text);">{{ log.description }}</div>
+                        <div style="font-size:.68rem; color:var(--text-light);">{{ log.created_at.strftime('%d/%m %H:%M') }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-3">
+                    <p class="mb-0" style="font-size:.8rem;">Aucune activité enregistrée.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not alerts %}
+<div class="mt-2">
+    <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#alertModal">
+        <i class="bi bi-exclamation-triangle me-1"></i> Créer une alerte
+    </button>
+</div>
+{% endif %}
+
+<!-- Alert Modal -->
+<div class="modal fade" id="alertModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nouvelle alerte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_alert', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Titre de l'alerte <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        <select name="alert_type" class="form-select">
+                            <option value="warning">Avertissement</option>
+                            <option value="danger">Urgence</option>
+                            <option value="info">Information</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="content" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">Créer l'alerte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal fade" id="taskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ajouter une tâche</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_task', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Titre <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Priorité</label>
+                        <select name="priority" class="form-select">
+                            <option value="normal">Normale</option>
+                            <option value="medium">Moyenne</option>
+                            <option value="high">Haute</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Ajouter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

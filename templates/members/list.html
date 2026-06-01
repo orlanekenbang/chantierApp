@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Membres — {{ project.name }}{% endblock %}
+{% block topbar_title %}Membres — {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-1" style="font-size:.8rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Tableau de bord</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+            <li class="breadcrumb-item active">Membres</li>
+        </ol></nav>
+        <h1 style="font-size:1.4rem; font-weight:700; margin:0;">Gestion des membres</h1>
+        <p style="color:var(--text-muted); font-size:.82rem; margin:2px 0 0;">{{ members|length }} membre(s) actif(s)</p>
+    </div>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#inviteModal">
+        <i class="bi bi-person-plus me-1"></i> Inviter un membre
+    </button>
+</div>
+
+<div class="row g-4">
+    <!-- Members list -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-people-fill me-2" style="color:var(--accent);"></i>Équipe du projet</div>
+            <div class="card-body p-0">
+                {% if members %}
+                {% for member in members %}
+                <div class="d-flex align-items-center gap-3 p-3 {% if not loop.last %}border-bottom{% endif %}">
+                    <div class="avatar-sm" style="width:42px;height:42px;font-size:.85rem;background:var(--primary-light);">
+                        {{ member.user.first_name[0] }}{{ member.user.last_name[0] }}
+                    </div>
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:600; font-size:.9rem;">{{ member.user.full_name }}</div>
+                        <div style="font-size:.75rem; color:var(--text-muted);">
+                            {{ member.speciality or member.user.speciality or 'Spécialité non définie' }}
+                            {% if member.user.email %} · {{ member.user.email }}{% endif %}
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        {% if member.role %}
+                        <span class="badge" style="background:var(--primary-pale);color:var(--primary-light);margin-bottom:4px;">
+                            {{ member.role.name }}
+                        </span>
+                        {% endif %}
+                        <div style="font-size:.7rem; color:var(--text-light);">
+                            Depuis {{ member.assigned_from.strftime('%d/%m/%Y') if member.assigned_from else 'N/A' }}
+                        </div>
+                    </div>
+                    {% if project.created_by == current_user.id or project.manager_id == current_user.id %}
+                    {% if member.user_id != current_user.id %}
+                    <form method="POST" action="{{ url_for('members.remove_member', project_id=project.id, member_id=member.id) }}" class="m-0">
+                        <button class="btn btn-sm btn-outline-danger"
+                                onclick="return confirm('Retirer ce membre du projet ?')" title="Retirer">
+                            <i class="bi bi-person-dash"></i>
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-people d-block mb-2"></i>
+                    <p>Aucun membre sur ce projet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="col-lg-4">
+        <!-- Pending invitations -->
+        <div class="card">
+            <div class="card-header"><i class="bi bi-envelope me-2" style="color:var(--accent);"></i>Invitations en attente</div>
+            <div class="card-body p-0">
+                {% set pending = invitations|selectattr('status', 'eq', 'pending')|list %}
+                {% if pending %}
+                {% for inv in pending %}
+                <div class="p-3 {% if not loop.last %}border-bottom{% endif %}">
+                    <div style="font-weight:500; font-size:.82rem;">{{ inv.email or inv.phone }}</div>
+                    <div style="font-size:.72rem; color:var(--text-muted);">{{ inv.speciality or 'Spécialité non précisée' }}</div>
+                    <div class="d-flex align-items-center justify-content-between mt-1">
+                        <span class="badge" style="background:#fef3c7;color:#92400e;font-size:.65rem;">En attente</span>
+                        <span style="font-size:.65rem; color:var(--text-light);">{{ inv.created_at.strftime('%d/%m/%Y') }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-3">
+                    <p class="mb-0" style="font-size:.8rem;">Aucune invitation en attente.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invite Modal -->
+<div class="modal fade" id="inviteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Inviter un membre</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('members.invite', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="alert alert-info mb-3" style="font-size:.8rem;">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Si l'utilisateur est déjà inscrit, il sera ajouté directement. Sinon, une invitation par e-mail lui sera envoyée.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Adresse e-mail ou téléphone <span class="text-danger">*</span></label>
+                        <input type="text" name="identifier" class="form-control"
+                               placeholder="email@exemple.com ou +237 6XX XXX XXX" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Spécialité / Rôle sur le projet <span class="text-danger">*</span></label>
+                        <select name="speciality" class="form-select" required>
+                            <option value="">Sélectionner une spécialité</option>
+                            <option>Ingénieur Génie Civil</option>
+                            <option>Architecte</option>
+                            <option>Conducteur de travaux</option>
+                            <option>Chef de chantier</option>
+                            <option>Électricien</option>
+                            <option>Plombier</option>
+                            <option>Maçon</option>
+                            <option>Menuisier</option>
+                            <option>Carreleur</option>
+                            <option>Peintre</option>
+                            <option>Technicien BTP</option>
+                            <option>Client / Maître d'ouvrage</option>
+                            <option>Fournisseur</option>
+                            <option>Contrôleur technique</option>
+                            <option>Topographe</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Niveau d'accès</label>
+                        <select name="role_id" class="form-select">
+                            <option value="">Accès standard</option>
+                            {% for role in roles %}
+                            <option value="{{ role.id }}">{{ role.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Détermine ce que le membre peut faire sur ce projet.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-1"></i> Envoyer l'invitation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

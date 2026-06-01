@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block topbar_title %}Rapport — {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb mb-0" style="font-size:.8rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Tableau de bord</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.project_reports', project_id=project.id) }}">Rapports</a></li>
+            <li class="breadcrumb-item active">{{ report.title }}</li>
+        </ol></nav>
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between mb-4">
+                    <div>
+                        <div style="font-size:.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px;">
+                            {% if report.report_type == 'weekly' %}Rapport hebdomadaire
+                            {% elif report.report_type == 'monthly' %}Rapport mensuel
+                            {% elif report.report_type == 'inspection' %}Rapport d'inspection
+                            {% else %}{{ report.report_type }}{% endif %}
+                            {% if report.week_number %} · Semaine {{ report.week_number }}{% endif %}
+                        </div>
+                        <h1 style="font-size:1.4rem; font-weight:800; margin:0;">{{ report.title }}</h1>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-4 mb-4 pb-3" style="border-bottom:1px solid var(--border); font-size:.8rem; color:var(--text-muted);">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar-sm" style="width:28px;height:28px;font-size:.65rem;">
+                            {{ report.author.first_name[0] if report.author else '?' }}
+                        </div>
+                        <span>{{ report.author.full_name if report.author else 'Inconnu' }}</span>
+                    </div>
+                    <span><i class="bi bi-calendar me-1"></i>{{ report.created_at.strftime('%d %B %Y à %H:%M') }}</span>
+                    <span><i class="bi bi-building me-1"></i>{{ project.name }}</span>
+                </div>
+                <div style="line-height:1.8; white-space:pre-wrap; font-size:.9rem; color:var(--text);">{{ report.content }}</div>
+            </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+            <a href="{{ url_for('reports.project_reports', project_id=project.id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Retour aux rapports
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

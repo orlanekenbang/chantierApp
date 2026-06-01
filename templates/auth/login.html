@@ -1,0 +1,57 @@
+{% extends "auth_base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+    <h2 class="auth-title">Bon retour</h2>
+    <p class="auth-subtitle">Connectez-vous à votre espace de travail</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+        <div class="mb-3">
+            <label class="form-label">Adresse e-mail ou nom d'utilisateur</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person" style="font-size:.9rem;color:#94a3b8;"></i></span>
+                <input type="text" name="identifier" class="form-control" placeholder="email@exemple.com" required autofocus>
+            </div>
+        </div>
+        <div class="mb-1">
+            <label class="form-label">Mot de passe</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock" style="font-size:.9rem;color:#94a3b8;"></i></span>
+                <input type="password" name="password" id="passwordInput" class="form-control" placeholder="••••••••" required>
+                <button class="input-group-text" type="button" onclick="togglePassword()" style="cursor:pointer;">
+                    <i class="bi bi-eye" id="eyeIcon" style="font-size:.9rem;color:#94a3b8;"></i>
+                </button>
+            </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remember" id="remember">
+                <label class="form-check-label" for="remember" style="font-size:.8rem;">Se souvenir de moi</label>
+            </div>
+            <a href="{{ url_for('auth.forgot_password') }}" class="forgot-link">Mot de passe oublié ?</a>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 mb-3">
+            Se connecter
+        </button>
+    </form>
+{% endblock %}
+{% block auth_footer %}
+    <p class="auth-footer">
+        Vous n'avez pas encore de compte ?
+        <a href="{{ url_for('auth.register') }}">S'inscrire</a>
+    </p>
+{% endblock %}
+{% block extra_js %}
+<script>
+function togglePassword() {
+    const input = document.getElementById('passwordInput');
+    const icon = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+    }
+}
+</script>
+{% endblock %}

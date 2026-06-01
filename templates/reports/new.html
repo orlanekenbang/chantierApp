@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Nouveau rapport{% endblock %}
+{% block topbar_title %}Nouveau rapport — {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="page-header">
+            <nav aria-label="breadcrumb"><ol class="breadcrumb mb-1" style="font-size:.8rem;">
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Tableau de bord</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reports.project_reports', project_id=project.id) }}">Rapports</a></li>
+                <li class="breadcrumb-item active">Nouveau</li>
+            </ol></nav>
+            <h1>Rédiger un rapport</h1>
+            <p>Documentez l'avancement et les observations de chantier</p>
+        </div>
+        <form method="POST">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-file-earmark-text me-2" style="color:var(--accent);"></i>Informations du rapport</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Titre du rapport <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control"
+                                   placeholder="Ex: Rapport hebdomadaire — Semaine 23" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Type de rapport</label>
+                            <select name="report_type" class="form-select">
+                                <option value="weekly">Rapport hebdomadaire</option>
+                                <option value="monthly">Rapport mensuel</option>
+                                <option value="inspection">Rapport d'inspection</option>
+                                <option value="incident">Rapport d'incident</option>
+                                <option value="final">Rapport final</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Numéro de semaine</label>
+                            <input type="number" name="week_number" class="form-control" min="1" max="52" placeholder="Ex: 23">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-pencil-square me-2" style="color:var(--accent);"></i>Contenu du rapport</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Contenu détaillé <span class="text-danger">*</span></label>
+                        <textarea name="content" class="form-control" rows="14" required
+                                  placeholder="Rédigez le contenu complet du rapport...
+
+Vous pouvez inclure :
+- Travaux réalisés cette semaine
+- État d'avancement par corps de métier
+- Problèmes rencontrés et solutions apportées
+- Matériaux et ressources utilisés
+- Prévisions pour la semaine prochaine
+- Observations de sécurité
+- Photos et références documentaires
+..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-3 justify-content-end">
+                <a href="{{ url_for('reports.project_reports', project_id=project.id) }}" class="btn btn-outline-secondary">Annuler</a>
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-check2 me-1"></i> Enregistrer le rapport
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

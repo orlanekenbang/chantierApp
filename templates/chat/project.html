@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Discussions — {{ project.name }}{% endblock %}
+{% block topbar_title %}Discussions — {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.chat-layout {
+    display: flex;
+    height: calc(100vh - var(--topbar-height) - 56px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+.chat-sidebar {
+    width: 260px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-2);
+    flex-shrink: 0;
+}
+.chat-sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: .85rem;
+}
+.chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.chat-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+}
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #f8fafd;
+}
+.msg-group { margin-bottom: 12px; }
+.msg-date-divider {
+    text-align: center;
+    font-size: .7rem;
+    color: var(--text-light);
+    margin: 16px 0;
+    position: relative;
+}
+.msg-date-divider::before, .msg-date-divider::after {
+    content: ''; position: absolute; top: 50%;
+    width: 40%; height: 1px; background: var(--border);
+}
+.msg-date-divider::before { left: 0; }
+.msg-date-divider::after { right: 0; }
+.msg-bubble {
+    max-width: 60%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: .875rem;
+    line-height: 1.45;
+    position: relative;
+}
+.msg-mine {
+    background: var(--primary-light);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+    margin-left: auto;
+}
+.msg-other {
+    background: var(--surface);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+    margin-right: auto;
+}
+.msg-sender { font-size: .7rem; font-weight: 600; margin-bottom: 3px; color: var(--primary-light); }
+.msg-time {
+    font-size: .65rem;
+    opacity: .65;
+    margin-top: 3px;
+    text-align: right;
+}
+.msg-time-other { color: var(--text-muted); text-align: left; }
+.chat-input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+.chat-input-form {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+.chat-input {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 10px 16px;
+    font-size: .875rem;
+    resize: none;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    max-height: 120px;
+    background: var(--surface-2);
+}
+.chat-input:focus { border-color: var(--accent); background: var(--surface); }
+.btn-send {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    border: none;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: .15s;
+    flex-shrink: 0;
+}
+.btn-send:hover { background: var(--primary); }
+.nav-action-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: .82rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: .15s;
+    cursor: pointer;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+}
+.nav-action-btn:hover { background: var(--border); color: var(--text); }
+.nav-action-btn i { font-size: 1rem; color: var(--primary-light); }
+@media (max-width: 768px) {
+    .chat-sidebar { display: none; }
+}
+</style>
+{% endblock %}
+
+<div style="margin-bottom:12px;">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0" style="font-size:.78rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Tableau de bord</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+        <li class="breadcrumb-item active">Discussions</li>
+    </ol></nav>
+</div>
+
+<div class="chat-layout">
+    <!-- Sidebar -->
+    <div class="chat-sidebar">
+        <div class="chat-sidebar-header">
+            <i class="bi bi-chat-dots me-2" style="color:var(--accent);"></i>
+            Navigation rapide
+        </div>
+        <div style="padding:12px; flex:1;">
+            <a href="{{ url_for('chat.project_chat', project_id=project.id) }}" class="nav-action-btn" style="{% if request.endpoint == 'chat.project_chat' %}background:var(--primary-pale);color:var(--primary-light);{% endif %}">
+                <i class="bi bi-chat-left-dots-fill"></i> Discussion générale
+            </a>
+            <div style="font-size:.65rem; color:var(--text-light); text-transform:uppercase; letter-spacing:.5px; padding:10px 14px 4px;">Sections du projet</div>
+            <a href="{{ url_for('documents.project_docs', project_id=project.id) }}" class="nav-action-btn">
+                <i class="bi bi-folder2-open"></i> Dossiers & Documents
+            </a>
+            <a href="{{ url_for('reports.project_reports', project_id=project.id) }}" class="nav-action-btn">
+                <i class="bi bi-clipboard-data"></i> Rapports
+            </a>
+            <a href="{{ url_for('projects.stats', project_id=project.id) }}" class="nav-action-btn">
+                <i class="bi bi-bar-chart-fill"></i> Statistiques
+            </a>
+            <div style="font-size:.65rem; color:var(--text-light); text-transform:uppercase; letter-spacing:.5px; padding:10px 14px 4px;">Actions</div>
+            <button class="nav-action-btn" data-bs-toggle="modal" data-bs-target="#alertModal">
+                <i class="bi bi-exclamation-triangle text-danger"></i> Créer une alerte
+            </button>
+        </div>
+
+        <!-- Members online -->
+        <div style="padding:12px; border-top:1px solid var(--border);">
+            <div style="font-size:.68rem; color:var(--text-light); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">Membres du projet</div>
+            {% set members = project.members[:5] %}
+            {% for pm in members %}
+            {% if pm.active %}
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <div class="avatar-sm" style="width:28px;height:28px;font-size:.6rem;position:relative;">
+                    {{ pm.user.first_name[0] }}{{ pm.user.last_name[0] }}
+                    <span style="position:absolute;bottom:-1px;right:-1px;width:8px;height:8px;border-radius:50%;background:#10b981;border:1.5px solid #fff;"></span>
+                </div>
+                <div style="font-size:.75rem; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                    {{ pm.user.full_name }}
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Main chat -->
+    <div class="chat-main">
+        <div class="chat-header">
+            <div style="width:38px;height:38px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85rem;font-weight:700;flex-shrink:0;">
+                {{ project.name[0] }}
+            </div>
+            <div style="flex:1;">
+                <div style="font-weight:700; font-size:.9rem;">{{ project.name }}</div>
+                <div style="font-size:.72rem; color:var(--text-muted);">{{ project.members_count }} membre(s) · Discussion collaborative</div>
+            </div>
+            <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Projet
+            </a>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            {% if messages %}
+                {% set prev_date = namespace(val=None) %}
+                {% for msg in messages %}
+                    {% set msg_date = msg.created_at.strftime('%d/%m/%Y') %}
+                    {% if msg_date != prev_date.val %}
+                    <div class="msg-date-divider">{{ msg_date }}</div>
+                    {% set prev_date.val = msg_date %}
+                    {% endif %}
+
+                    {% set is_mine = msg.sender_id == current_user.id %}
+                    <div style="display:flex; flex-direction:column; align-items:{% if is_mine %}flex-end{% else %}flex-start{% endif %}; margin-bottom:2px;">
+                        {% if not is_mine %}
+                        <div style="font-size:.68rem; color:var(--text-muted); margin-bottom:2px; padding:0 4px;">
+                            {{ msg.sender.full_name if msg.sender else 'Inconnu' }}
+                        </div>
+                        {% endif %}
+                        <div class="msg-bubble {% if is_mine %}msg-mine{% else %}msg-other{% endif %}">
+                            {{ msg.message }}
+                            <div class="msg-time {% if not is_mine %}msg-time-other{% endif %}">{{ msg.created_at.strftime('%H:%M') }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+            <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-light);">
+                <i class="bi bi-chat-dots" style="font-size:2.5rem; margin-bottom:12px;"></i>
+                <div style="font-weight:500; font-size:.9rem;">Aucun message pour le moment</div>
+                <div style="font-size:.8rem; margin-top:4px;">Soyez le premier à écrire dans cette discussion.</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Input -->
+        <div class="chat-input-area">
+            <form method="POST" action="{{ url_for('chat.send_message', project_id=project.id) }}" class="chat-input-form">
+                <textarea name="message" class="chat-input" rows="1"
+                          placeholder="Écrivez un message..."
+                          onkeydown="handleKey(event)"
+                          oninput="autoResize(this)"></textarea>
+                <button type="submit" class="btn-send">
+                    <i class="bi bi-send-fill" style="font-size:.9rem;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Modal -->
+<div class="modal fade" id="alertModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" style="color:var(--danger);">Créer une alerte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_alert', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="alert alert-warning mb-3" style="font-size:.8rem;">
+                        Les alertes seront visibles par tous les membres du projet.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Titre de l'alerte <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        <select name="alert_type" class="form-select">
+                            <option value="warning">Avertissement</option>
+                            <option value="danger">Urgence critique</option>
+                            <option value="info">Information</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description détaillée</label>
+                        <textarea name="content" class="form-control" rows="3" placeholder="Décrivez le problème ou la situation..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">Émettre l'alerte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Scroll to bottom
+const chatMsgs = document.getElementById('chatMessages');
+chatMsgs.scrollTop = chatMsgs.scrollHeight;
+
+function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        e.target.closest('form').submit();
+    }
+}
+
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+</script>
+{% endblock %}

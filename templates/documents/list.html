@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Documents — {{ project.name }}{% endblock %}
+{% block topbar_title %}Documents — {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-1" style="font-size:.8rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Tableau de bord</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+            {% if current_folder %}<li class="breadcrumb-item"><a href="{{ url_for('documents.project_docs', project_id=project.id) }}">Documents</a></li>
+            <li class="breadcrumb-item active">{{ current_folder.name }}</li>
+            {% else %}<li class="breadcrumb-item active">Documents</li>{% endif %}
+        </ol></nav>
+        <h1 style="font-size:1.4rem; font-weight:700; margin:0;">
+            {% if current_folder %}{{ current_folder.name }}{% else %}Tous les documents{% endif %}
+        </h1>
+    </div>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+        <i class="bi bi-cloud-upload me-1"></i> Déposer un fichier
+    </button>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Sidebar folders -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header" style="font-size:.8rem;">
+                <i class="bi bi-folder2 me-1" style="color:var(--accent);"></i> Dossiers
+            </div>
+            <div class="card-body p-2">
+                <a href="{{ url_for('documents.project_docs', project_id=project.id) }}"
+                   class="d-flex align-items-center gap-2 p-2 rounded mb-1 text-decoration-none"
+                   style="font-size:.82rem; {% if not category_id %}background:var(--primary-pale);color:var(--primary-light);font-weight:600;{% else %}color:var(--text-muted);{% endif %}">
+                    <i class="bi bi-grid-3x3-gap"></i> Tous les documents
+                </a>
+                {% for folder in folders %}
+                <a href="{{ url_for('documents.project_docs', project_id=project.id, category_id=folder.id) }}"
+                   class="d-flex align-items-center gap-2 p-2 rounded mb-1 text-decoration-none"
+                   style="font-size:.82rem; {% if category_id == folder.id %}background:var(--primary-pale);color:var(--primary-light);font-weight:600;{% else %}color:var(--text-muted);{% endif %}">
+                    <i class="bi {{ folder.icon or 'bi-folder-fill' }}"></i> {{ folder.name }}
+                </a>
+                {% if folder.children %}
+                {% for child in folder.children %}
+                <a href="{{ url_for('documents.project_docs', project_id=project.id, category_id=child.id) }}"
+                   class="d-flex align-items-center gap-2 p-2 rounded mb-1 text-decoration-none"
+                   style="font-size:.78rem; padding-left:24px !important; {% if category_id == child.id %}background:var(--primary-pale);color:var(--primary-light);font-weight:600;{% else %}color:var(--text-light);{% endif %}">
+                    <i class="bi bi-folder2" style="font-size:.75rem;"></i> {{ child.name }}
+                </a>
+                {% endfor %}
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Documents list -->
+    <div class="col-md-9">
+        {% if sub_folders %}
+        <div class="row g-2 mb-3">
+            {% for sf in sub_folders %}
+            <div class="col-6 col-md-4">
+                <a href="{{ url_for('documents.project_docs', project_id=project.id, category_id=sf.id) }}"
+                   class="d-flex align-items-center gap-2 p-3 text-decoration-none"
+                   style="background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); transition:.15s;"
+                   onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+                    <i class="bi bi-folder-fill" style="font-size:1.1rem; color:#f59e0b;"></i>
+                    <span style="font-size:.82rem; font-weight:500;">{{ sf.name }}</span>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if docs %}
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Fichier</th>
+                                <th>Taille</th>
+                                <th>Version</th>
+                                <th>Déposé par</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for doc in docs %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi {{ doc.icon_class }}" style="font-size:1.2rem; color:var(--primary-light);"></i>
+                                    <div>
+                                        <div style="font-weight:500; font-size:.875rem;">{{ doc.title }}</div>
+                                        {% if doc.description %}
+                                        <div style="font-size:.72rem; color:var(--text-muted);">{{ doc.description }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="font-size:.8rem; color:var(--text-muted);">{{ doc.file_size_human }}</td>
+                            <td><span class="badge bg-secondary">v{{ doc.version }}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <div class="avatar-sm" style="width:24px;height:24px;font-size:.6rem;">
+                                        {{ doc.uploader.first_name[0] if doc.uploader else '?' }}
+                                    </div>
+                                    <span style="font-size:.78rem;">{{ doc.uploader.full_name if doc.uploader else 'Inconnu' }}</span>
+                                </div>
+                            </td>
+                            <td style="font-size:.78rem; color:var(--text-muted);">{{ doc.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                <a href="{{ url_for('documents.download', doc_id=doc.id) }}"
+                                   class="btn btn-sm btn-outline-primary" title="Télécharger">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="bi bi-file-earmark d-block mb-3"></i>
+                    <h5>Aucun document</h5>
+                    <p>Déposez votre premier document dans ce dossier.</p>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                        <i class="bi bi-cloud-upload me-1"></i> Déposer un fichier
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Déposer un document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('documents.upload', project_id=project.id) }}" enctype="multipart/form-data">
+                <input type="hidden" name="category_id" value="{{ category_id or '' }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Fichier <span class="text-danger">*</span></label>
+                        <input type="file" name="file" class="form-control" required>
+                        <div class="form-text">Taille maximale : 50 Mo</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Titre du document</label>
+                        <input type="text" name="title" class="form-control" placeholder="Laisser vide pour utiliser le nom du fichier">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Dossier de destination</label>
+                        <select name="category_id" class="form-select">
+                            <option value="">Racine (sans dossier)</option>
+                            {% for folder in folders %}
+                            <option value="{{ folder.id }}" {% if category_id == folder.id %}selected{% endif %}>{{ folder.name }}</option>
+                            {% for child in folder.children %}
+                            <option value="{{ child.id }}" {% if category_id == child.id %}selected{% endif %}>&nbsp;&nbsp;&nbsp;{{ child.name }}</option>
+                            {% endfor %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Confidentialité</label>
+                        <select name="confidentiality" class="form-select">
+                            <option value="normal">Normal</option>
+                            <option value="confidential">Confidentiel</option>
+                            <option value="restricted">Restreint</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-cloud-upload me-1"></i> Déposer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
